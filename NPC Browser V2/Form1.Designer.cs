@@ -34,7 +34,9 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1115, 607);
+            BackColor = Color.FromArgb(32, 32, 32);
+            ClientSize = new Size(1383, 752);
+            FormBorderStyle = FormBorderStyle.None;
             Name = "Form1";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "NPC Web Browser PRO";
