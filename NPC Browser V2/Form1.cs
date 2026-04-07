@@ -11,7 +11,8 @@ namespace NPC_Browser_V2
             InitializeComponent();
 
             Controls.Add(tabs);
-            tabs.AddTab("Home", new Label() { Text = "Home Page", TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White}); 
+            var browserTab = new Tab("https://www.youtube.com/@csharpprogramming");
+            tabs.AddTab("Loading...", browserTab);
         }
 
         protected override CreateParams CreateParams

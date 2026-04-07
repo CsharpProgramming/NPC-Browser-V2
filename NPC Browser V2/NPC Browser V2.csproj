@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="EasyTabs" Version="2.0.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3856.49" />
   </ItemGroup>
 	
 

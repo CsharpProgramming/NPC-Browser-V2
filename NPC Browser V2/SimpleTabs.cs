@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NPC_Browser_V2;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -75,6 +76,22 @@ public class SimpleTabs : Panel
         tabFlow.Controls.Add(tab.Button);
         AddNewTabButton();
 
+        if (content is INotifyTitleChanged notifier)
+        {
+            notifier.TitleChanged += (s, e) =>
+            {
+                tab.Title = notifier.TabTitle;
+
+                var lbl = tab.Button.Controls.OfType<Label>()
+                              .FirstOrDefault(l => l.Dock == DockStyle.Fill);
+                if (lbl != null)
+                {
+                    lbl.Text = tab.Title;
+                    new ToolTip().SetToolTip(lbl, tab.Title);
+                }
+            };
+        }
+
         SwitchTab(tab);
         TabAdded?.Invoke(this, tab);
     }
@@ -135,7 +152,9 @@ public class SimpleTabs : Panel
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(12, 0, 4, 0),
             BackColor = Color.Transparent,
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            AutoEllipsis = true,
+            AutoSize = false
         };
 
         if (tab.Title.Length > 14)
@@ -239,14 +258,8 @@ public class SimpleTabs : Panel
 
         _newTabBtn.MouseEnter += (s, e) => _newTabBtn.ForeColor = Color.White;
         _newTabBtn.MouseLeave += (s, e) => _newTabBtn.ForeColor = Color.FromArgb(160, 160, 160);
-        _newTabBtn.Click += (s, e) => AddTab("New Tab", new Label
-        {
-            Text = "New Tab Content",
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleCenter,
-            ForeColor = Color.White,
-            BackColor = Color.Transparent
-        });
+        var browserTab = new Tab("https://www.duckduckgo.com/");
+        _newTabBtn.Click += (s, e) => AddTab("New Tab", browserTab);
 
         tabFlow.Controls.Add(_newTabBtn);
     }
