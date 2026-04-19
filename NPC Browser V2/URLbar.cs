@@ -1,0 +1,210 @@
+﻿using System;
+using System.ComponentModel;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace NPC_Browser_V2
+{
+    public class UrlBar : Control
+    {
+        private readonly Panel _shell;
+        private readonly TextBox _input;
+        private readonly Label _btnBack;
+        private readonly Label _btnForward;
+        private readonly Label _btnRefresh;
+        private bool _isFocused;
+        private string _placeholder = "Search or enter address";
+
+        public Color BarBackColor = Color.FromArgb(35, 35, 38);
+        public Color BarFocusColor = Color.FromArgb(35, 35, 38);
+        public Color BarFocusBorder = Color.FromArgb(65, 65, 70);
+        public Color BarBorderColor = Color.FromArgb(65, 65, 70);
+        public Color TextColor = Color.FromArgb(220, 220, 220);
+        public Color PlaceholderColor = Color.FromArgb(110, 110, 115);
+        public Color BtnColor = Color.FromArgb(160, 160, 160);
+        public Color BtnDisabledColor = Color.FromArgb(60, 60, 63);
+
+        public event EventHandler<string> Navigate;
+        public event EventHandler GoBack;
+        public event EventHandler GoForward;
+        public event EventHandler Refresh;
+
+        private const int BtnW = 26;
+        private const int BtnGap = 2;
+        private const int PillPad = 10;
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public new string Text
+        {
+            get => _input.Text;
+            set => _input.Text = value;
+        }
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string Placeholder
+        {
+            get => _placeholder;
+            set { _placeholder = value; _shell.Invalidate(); }
+        }
+
+        public UrlBar()
+        {
+            Height = 32;
+            BackColor = BarBackColor;
+
+            _shell = new Panel { BackColor = BarBackColor };
+
+            _btnBack = MakeNavBtn("←");
+            _btnForward = MakeNavBtn("→");
+            _btnRefresh = MakeNavBtn("↻");
+
+            _btnBack.Click += (s, e) => GoBack?.Invoke(this, EventArgs.Empty);
+            _btnForward.Click += (s, e) => GoForward?.Invoke(this, EventArgs.Empty);
+            _btnRefresh.Click += (s, e) => Refresh?.Invoke(this, EventArgs.Empty);
+
+            _input = new TextBox
+            {
+                BorderStyle = BorderStyle.None,
+                BackColor = BarBackColor,
+                ForeColor = TextColor,
+                Font = new Font("Segoe UI", 10, FontStyle.Regular),
+                ShortcutsEnabled = true
+            };
+
+            _shell.Controls.Add(_btnBack);
+            _shell.Controls.Add(_btnForward);
+            _shell.Controls.Add(_btnRefresh);
+            _shell.Controls.Add(_input);
+            Controls.Add(_shell);
+
+            _input.GotFocus += (s, e) => { _isFocused = true; _input.SelectAll(); Repaint(); };
+            _input.LostFocus += (s, e) => { _isFocused = false; Repaint(); };
+            _input.MouseDown += (s, e) => { if (!_isFocused) { _isFocused = true; _input.SelectAll(); Repaint(); } };
+            _input.TextChanged += (s, e) => _shell.Invalidate();
+
+            _input.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; CommitNavigation(); }
+                else if (e.KeyCode == Keys.Escape) { _input.SelectAll(); Parent?.Focus(); }
+            };
+
+            _shell.Click += (s, e) => _input.Focus();
+            _shell.Paint += OnShellPaint;
+
+            Resize += (s, e) => LayoutControls();
+            LayoutControls();
+        }
+
+        private void Repaint()
+        {
+            Color bg = _isFocused ? BarFocusColor : BarBackColor;
+            _shell.BackColor = bg;
+            _input.BackColor = bg;
+            foreach (var btn in new[] { _btnBack, _btnForward, _btnRefresh })
+                btn.BackColor = bg;
+            _shell.Invalidate();
+        }
+
+        private void LayoutControls()
+        {
+            _shell.SetBounds(0, 0, Width, Height);
+
+            int padV = (Height - _input.PreferredHeight) / 2;
+            int btnY = (Height - BtnW) / 2;
+
+            int b0 = PillPad;
+            int b1 = b0 + BtnW + BtnGap;
+            int b2 = b1 + BtnW + BtnGap;
+
+            _btnBack.SetBounds(b0, btnY, BtnW, BtnW);
+            _btnForward.SetBounds(b1, btnY, BtnW, BtnW);
+            _btnRefresh.SetBounds(b2, btnY, BtnW, BtnW);
+
+            int inputX = b2 + BtnW + 14;
+            _input.SetBounds(inputX, padV, Width - inputX - PillPad, _input.PreferredHeight);
+        }
+
+        private void OnShellPaint(object sender, PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            var rect = _shell.ClientRectangle;
+            rect.Inflate(-1, -1);
+
+            Color bg = _isFocused ? BarFocusColor : BarBackColor;
+            Color border = _isFocused ? BarFocusBorder : BarBorderColor;
+
+            using (var path = RoundedRect(rect, rect.Height / 2))
+            {
+                g.SetClip(path);
+                using (var brush = new SolidBrush(bg))
+                    g.FillPath(brush, path);
+                g.ResetClip();
+
+                using (var pen = new Pen(border, 1f))
+                    g.DrawPath(pen, path);
+            }
+
+            int sepX = b2X() + BtnW + 8;
+            using (var pen = new Pen(BarBorderColor, 1f))
+                g.DrawLine(pen, sepX, 7, sepX, rect.Height - 7);
+
+            if (!_isFocused && string.IsNullOrEmpty(_input.Text))
+            {
+                using (var brush = new SolidBrush(PlaceholderColor))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
+                    g.DrawString(_placeholder, _input.Font, brush, new RectangleF(_input.Left, 0, _input.Width, Height), sf);
+            }
+        }
+
+        private int b2X() => PillPad + (BtnW + BtnGap) * 2;
+
+        private Label MakeNavBtn(string symbol) => new Label
+        {
+            Text = symbol,
+            Font = new Font("Segoe UI", 12, FontStyle.Regular),
+            ForeColor = BtnColor,
+            BackColor = BarBackColor,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Cursor = Cursors.Hand,
+            AutoSize = false
+        };
+
+        public void SetCanGoBack(bool can) => _btnBack.ForeColor = can ? BtnColor : BtnDisabledColor;
+        public void SetCanGoForward(bool can) => _btnForward.ForeColor = can ? BtnColor : BtnDisabledColor;
+
+        private void CommitNavigation()
+        {
+            string raw = _input.Text.Trim();
+            if (string.IsNullOrEmpty(raw)) return;
+            _input.Text = NormalizeUrl(raw);
+            Navigate?.Invoke(this, _input.Text);
+        }
+
+        private static string NormalizeUrl(string input)
+        {
+            if (input.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                input.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return input;
+
+            if (input.Contains(".") && !input.Contains(" "))
+                return "https://" + input;
+
+            return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(input);
+        }
+
+        private static GraphicsPath RoundedRect(Rectangle r, int radius)
+        {
+            int d = radius * 2;
+            var path = new GraphicsPath();
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+    }
+}

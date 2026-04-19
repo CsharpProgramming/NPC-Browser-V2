@@ -28,17 +28,17 @@
         /// </summary>
         private void InitializeComponent()
         {
-            panel1 = new Panel();
+            URLbar = new Panel();
             WebView = new Microsoft.Web.WebView2.WinForms.WebView2();
             ((System.ComponentModel.ISupportInitialize)WebView).BeginInit();
             SuspendLayout();
             // 
-            // panel1
+            // URLbar
             // 
-            panel1.Location = new Point(0, 0);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(800, 30);
-            panel1.TabIndex = 3;
+            URLbar.Location = new Point(0, 0);
+            URLbar.Name = "URLbar";
+            URLbar.Size = new Size(800, 30);
+            URLbar.TabIndex = 3;
             // 
             // WebView
             // 
@@ -56,7 +56,7 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            Controls.Add(panel1);
+            Controls.Add(URLbar);
             Controls.Add(WebView);
             Name = "Tab";
             Size = new Size(800, 450);
@@ -66,7 +66,7 @@
 
         #endregion
 
-        private Panel panel1;
+        private Panel URLbar;
         private Microsoft.Web.WebView2.WinForms.WebView2 WebView;
     }
 }
