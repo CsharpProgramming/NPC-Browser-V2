@@ -16,8 +16,8 @@ namespace NPC_Browser_V2
         private bool _isFocused;
         private string _placeholder = "Search or enter address";
 
-        public Color BarBackColor = Color.FromArgb(35, 35, 38);
-        public Color BarFocusColor = Color.FromArgb(35, 35, 38);
+        public Color BarBackColor = Color.FromArgb(32, 32, 32);
+        public Color BarFocusColor = Color.FromArgb(32, 32, 32);
         public Color BarFocusBorder = Color.FromArgb(65, 65, 70);
         public Color BarBorderColor = Color.FromArgb(65, 65, 70);
         public Color TextColor = Color.FromArgb(220, 220, 220);
