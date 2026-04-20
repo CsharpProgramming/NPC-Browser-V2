@@ -17,7 +17,8 @@ namespace NPC_Browser_V2
 
         protected override CreateParams CreateParams
         {
-            get {
+            get
+            {
                 var cp = base.CreateParams;
                 cp.Style |= 0x00040000; // WS_SIZEBOX: windows resize funtionality
                 return cp;

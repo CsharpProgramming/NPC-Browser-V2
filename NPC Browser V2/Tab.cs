@@ -11,7 +11,7 @@ namespace NPC_Browser_V2
     public partial class Tab : UserControl, INotifyTitleChanged
     {
         public string TabTitle { get; private set; } = "New Tab";
-        public event EventHandler TitleChanged;
+        public event EventHandler? TitleChanged;
 
         public Tab(string url)
         {
@@ -36,7 +36,7 @@ namespace NPC_Browser_V2
 
             urlBar.GoBack += (s, e) => { if (WebView.CanGoBack) WebView.GoBack(); };
             urlBar.GoForward += (s, e) => { if (WebView.CanGoForward) WebView.GoForward(); };
-            urlBar.Refresh += (s, e) => WebView.Reload();
+            urlBar.RefreshTab += (s, e) => WebView.Reload();
 
             WebView.NavigationCompleted += (s, e) =>
             {
@@ -62,12 +62,12 @@ namespace NPC_Browser_V2
                     {
                         urlBar.Invoke(() => urlBar.Text = url);
                     }
-                    else {  urlBar.Text = url; }
+                    else { urlBar.Text = url; }
                 };
-            };  
+            };
         }
 
-        private void CoreWebView2_DocumentTitleChanged(object sender, object e)
+        private void CoreWebView2_DocumentTitleChanged(object? sender, object? e)
         {
             string title = WebView.CoreWebView2.DocumentTitle;
             TabTitle = string.IsNullOrWhiteSpace(title) ? "New Tab" : title;

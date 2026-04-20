@@ -13,8 +13,8 @@ public class SimpleTabs : Panel
     private Panel winControls = new Panel();
     private Panel contentPanel = new Panel();
     private List<TabItem> tabs = new List<TabItem>();
-    private TabItem activeTab = null;
-    private Label _newTabBtn;
+    private TabItem? activeTab;
+    private Label? _newTabBtn;
 
     public Color TabBackColor = Color.FromArgb(45, 45, 48);
     public Color TabHoverColor = Color.FromArgb(62, 62, 66);
@@ -25,11 +25,10 @@ public class SimpleTabs : Panel
     public Color TabBorderColor = Color.FromArgb(60, 60, 65);
     public int TabHeight = 36;
 
-    public event EventHandler<TabItem> TabAdded;
-    public event EventHandler<TabItem> TabClosed;
-    public event EventHandler<TabItem> TabSwitched;
-
-    public TabItem ActiveTab => activeTab;
+    public event EventHandler<TabItem>? TabAdded;
+    public event EventHandler<TabItem>? TabClosed;
+    public event EventHandler<TabItem>? TabSwitched;
+    public TabItem? ActiveTab => activeTab;
     public IReadOnlyList<TabItem> Tabs => tabs.AsReadOnly();
 
     public SimpleTabs()
@@ -60,16 +59,14 @@ public class SimpleTabs : Panel
 
         contentPanel.Dock = DockStyle.Fill;
 
-        Controls.Add(contentPanel);
+        Controls.Add(contentPanel); 
         Controls.Add(tabBar);
-
-        KeyPreview_Hook();
     }
 
     public void AddTab(string title, Control content)
     {
         var tab = new TabItem(title, content);
-        tabs.Add(tab);
+        tabs.Add(tab);  
 
         RemoveNewTabButton();
         tab.Button = CreateTabButton(tab);
@@ -82,8 +79,7 @@ public class SimpleTabs : Panel
             {
                 tab.Title = notifier.TabTitle;
 
-                var lbl = tab.Button.Controls.OfType<Label>()
-                              .FirstOrDefault(l => l.Dock == DockStyle.Fill);
+                var lbl = tab.Button.Controls.OfType<Label>().FirstOrDefault(l => l.Dock == DockStyle.Fill);
                 if (lbl != null)
                 {
                     lbl.Text = tab.Title;
@@ -142,7 +138,6 @@ public class SimpleTabs : Panel
         };
 
         bool isHovered = false;
-        bool isCloseHovered = false;
 
         var lbl = new Label
         {
@@ -157,8 +152,7 @@ public class SimpleTabs : Panel
             AutoSize = false
         };
 
-        if (tab.Title.Length > 14)
-            new ToolTip().SetToolTip(lbl, tab.Title);
+        if (tab.Title.Length > 14) { new ToolTip().SetToolTip(lbl, tab.Title); }
 
         var close = new Label
         {
@@ -196,13 +190,11 @@ public class SimpleTabs : Panel
 
         close.MouseEnter += (s, e) =>
         {
-            isCloseHovered = true;
             close.ForeColor = Color.FromArgb(220, 220, 220);
             invalidate();
         };
         close.MouseLeave += (s, e) =>
         {
-            isCloseHovered = false;
             close.ForeColor = isHovered ? Color.FromArgb(160, 160, 160) : Color.Transparent;
             invalidate();
         };
@@ -227,11 +219,9 @@ public class SimpleTabs : Panel
 
             using (var path = RoundedTopRect(rect, 10))
             {
-                using (var brush = new SolidBrush(bg))
-                    g.FillPath(brush, path);
+                using (var brush = new SolidBrush(bg)) { g.FillPath(brush, path); }
 
-                using (var pen = new Pen((tab == activeTab) ? TabActiveBorder : TabBorderColor, 1f))
-                    g.DrawPath(pen, path);
+                using (var pen = new Pen((tab == activeTab) ? TabActiveBorder : TabBorderColor, 1f)) { g.DrawPath(pen, path); }
             }
         };
 
@@ -256,8 +246,8 @@ public class SimpleTabs : Panel
             Margin = new Padding(6, 6, 0, 0)
         };
 
-        _newTabBtn.MouseEnter += (s, e) => _newTabBtn.ForeColor = Color.White;
-        _newTabBtn.MouseLeave += (s, e) => _newTabBtn.ForeColor = Color.FromArgb(160, 160, 160);
+        _newTabBtn.MouseEnter += (s, e) => _newTabBtn!.ForeColor = Color.White;
+        _newTabBtn.MouseLeave += (s, e) => _newTabBtn!.ForeColor = Color.FromArgb(160, 160, 160);
         var browserTab = new Tab("https://www.duckduckgo.com/");
         _newTabBtn.Click += (s, e) => AddTab("New Tab", browserTab);
 
@@ -388,47 +378,6 @@ public class SimpleTabs : Panel
         };
     }
 
-    private void KeyPreview_Hook()
-    {
-        ParentChanged += (s, e) =>
-        {
-            var form = FindForm();
-            if (form != null)
-            {
-                form.KeyPreview = true;
-                form.KeyDown += OnKeyDown;
-            }
-        };
-    }
-
-    private void OnKeyDown(object sender, KeyEventArgs e)
-    {
-        if (!e.Control) return;
-
-        switch (e.KeyCode)
-        {
-            case Keys.T:
-                AddTab("New Tab", new Label
-                {
-                    Text = "New Tab Content",
-                    Dock = DockStyle.Fill,
-                    TextAlign = ContentAlignment.MiddleCenter,
-                    ForeColor = Color.White,
-                    BackColor = Color.Transparent
-                });
-                e.SuppressKeyPress = true;
-                e.Handled = true;
-                break;
-
-            case Keys.W:
-                if (activeTab != null)
-                    CloseTab(activeTab);
-                e.SuppressKeyPress = true;
-                e.Handled = true;
-                break;
-        }
-    }
-
     private GraphicsPath RoundedTopRect(Rectangle r, int radius)
     {
         int d = radius * 2;
@@ -446,7 +395,7 @@ public class SimpleTabs : Panel
     {
         public string Title;
         public Control Content;
-        public Control Button;
+        public Control? Button;
 
         public TabItem(string title, Control content)
         {

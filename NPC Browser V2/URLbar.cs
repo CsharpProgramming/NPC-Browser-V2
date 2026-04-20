@@ -25,10 +25,10 @@ namespace NPC_Browser_V2
         public Color BtnColor = Color.FromArgb(160, 160, 160);
         public Color BtnDisabledColor = Color.FromArgb(60, 60, 63);
 
-        public event EventHandler<string> Navigate;
-        public event EventHandler GoBack;
-        public event EventHandler GoForward;
-        public event EventHandler Refresh;
+        public event EventHandler<string>? Navigate;
+        public event EventHandler? GoBack;
+        public event EventHandler? GoForward;
+        public event EventHandler? RefreshTab;
 
         private const int BtnW = 26;
         private const int BtnGap = 2;
@@ -61,7 +61,7 @@ namespace NPC_Browser_V2
 
             _btnBack.Click += (s, e) => GoBack?.Invoke(this, EventArgs.Empty);
             _btnForward.Click += (s, e) => GoForward?.Invoke(this, EventArgs.Empty);
-            _btnRefresh.Click += (s, e) => Refresh?.Invoke(this, EventArgs.Empty);
+            _btnRefresh.Click += (s, e) => RefreshTab?.Invoke(this, EventArgs.Empty);
 
             _input = new TextBox
             {
@@ -125,7 +125,7 @@ namespace NPC_Browser_V2
             _input.SetBounds(inputX, padV, Width - inputX - PillPad, _input.PreferredHeight);
         }
 
-        private void OnShellPaint(object sender, PaintEventArgs e)
+        private void OnShellPaint(object? sender, PaintEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
