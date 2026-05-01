@@ -37,6 +37,7 @@ namespace NPC_Browser_V2
             urlBar.GoBack += (s, e) => { if (WebView.CanGoBack) WebView.GoBack(); };
             urlBar.GoForward += (s, e) => { if (WebView.CanGoForward) WebView.GoForward(); };
             urlBar.RefreshTab += (s, e) => WebView.Reload();
+            urlBar.SummarizeClicked += (s, e) => { var form = FindForm() as Form1; if (form != null) Summarize(form.Tabs); };
 
             WebView.NavigationCompleted += (s, e) =>
             {
@@ -72,6 +73,42 @@ namespace NPC_Browser_V2
             string title = WebView.CoreWebView2.DocumentTitle;
             TabTitle = string.IsNullOrWhiteSpace(title) ? "New Tab" : title;
             TitleChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public async void Summarize(SimpleTabs tabSystem)
+        {
+            string sourceTitle = TabTitle;
+
+            var summaryTab = new SummaryTab(sourceTitle);
+            tabSystem.AddTab($"Summary: {sourceTitle}", summaryTab);
+
+            try
+            {
+                string content = await WebView.ExecuteScriptAsync("document.body.innerText");
+                string summary = await GetSummary(content);
+                summaryTab.ShowSummary(summary);
+
+                // Update the tab title once done
+                var tabItem = tabSystem.Tabs.FirstOrDefault(t => t.Content == summaryTab);
+                if (tabItem != null)
+                {
+                    tabItem.Title = "✦ Summary";
+                    var lbl = tabItem.Button?.Controls.OfType<Label>()
+                                  .FirstOrDefault(l => l.Dock == DockStyle.Fill);
+                    if (lbl != null) lbl.Text = "✦ Summary";
+                }
+            }
+            catch (Exception ex)
+            {
+                summaryTab.ShowError(ex.Message);
+            }
+        }
+
+        // ── Placeholder — replace with your AI API call ───────────────────────────
+        private async Task<string> GetSummary(string pageContent)
+        {
+            await Task.Delay(1500);
+            return $"This is a placeholder summary.\n\nThe page contained {pageContent.Length} characters of content.\n\nReplace the GetSummary method body with your AI API call.";
         }
     }
 }

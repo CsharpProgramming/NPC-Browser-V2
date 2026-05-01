@@ -13,6 +13,8 @@ namespace NPC_Browser_V2
         private readonly Label _btnBack;
         private readonly Label _btnForward;
         private readonly Label _btnRefresh;
+        private readonly Label _btnSummarize;
+        public event EventHandler SummarizeClicked;
         private bool _isFocused;
         private string _placeholder = "Search or enter address";
 
@@ -58,6 +60,9 @@ namespace NPC_Browser_V2
             _btnBack = MakeNavBtn("←");
             _btnForward = MakeNavBtn("→");
             _btnRefresh = MakeNavBtn("↻");
+            _btnSummarize = MakeNavBtn("✦");
+            _btnSummarize.Click += (s, e) => SummarizeClicked?.Invoke(this, EventArgs.Empty);
+            _shell.Controls.Add(_btnSummarize);
 
             _btnBack.Click += (s, e) => GoBack?.Invoke(this, EventArgs.Empty);
             _btnForward.Click += (s, e) => GoForward?.Invoke(this, EventArgs.Empty);
@@ -116,12 +121,13 @@ namespace NPC_Browser_V2
             int b0 = PillPad;
             int b1 = b0 + BtnW + BtnGap;
             int b2 = b1 + BtnW + BtnGap;
+            int inputX = b2 + BtnW + 14;
 
             _btnBack.SetBounds(b0, btnY, BtnW, BtnW);
             _btnForward.SetBounds(b1, btnY, BtnW, BtnW);
             _btnRefresh.SetBounds(b2, btnY, BtnW, BtnW);
-
-            int inputX = b2 + BtnW + 14;
+            _btnSummarize.SetBounds(Width - PillPad - BtnW, (Height - BtnW) / 2, BtnW, BtnW);
+            _input.SetBounds(inputX, padV, Width - inputX - PillPad - BtnW - 6, _input.PreferredHeight);
             _input.SetBounds(inputX, padV, Width - inputX - PillPad, _input.PreferredHeight);
         }
 

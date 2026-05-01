@@ -104,8 +104,7 @@ public class SimpleTabs : Panel
         {
             activeTab = null;
             contentPanel.Controls.Clear();
-            if (tabs.Any())
-                SwitchTab(tabs[Math.Min(idx, tabs.Count - 1)]);
+            if (tabs.Any()) { SwitchTab(tabs[Math.Min(idx, tabs.Count - 1)]); }
         }
 
         TabClosed?.Invoke(this, tab);
@@ -120,8 +119,7 @@ public class SimpleTabs : Panel
         contentPanel.Controls.Add(tab.Content);
         tab.Content.Dock = DockStyle.Fill;
 
-        foreach (var t in tabs)
-            t.Button?.Invalidate();
+        foreach (var t in tabs) { t.Button?.Invalidate(); }
 
         TabSwitched?.Invoke(this, tab);
     }
@@ -178,8 +176,7 @@ public class SimpleTabs : Panel
         EventHandler guardedLeave = (s, e) =>
         {
             var pos = container.PointToClient(Cursor.Position);
-            if (!container.ClientRectangle.Contains(pos))
-                setTabHover(false);
+            if (!container.ClientRectangle.Contains(pos)) { setTabHover(false); }
         };
 
         foreach (Control c in new Control[] { container, lbl, close })
@@ -264,8 +261,7 @@ public class SimpleTabs : Panel
     {
         winControls.Controls.Clear();
 
-        var btnClose = MakeWinButton("×", new Font("Segoe UI", 11, FontStyle.Regular),
-            hoverBg: Color.FromArgb(196, 43, 28), hoverFore: Color.White);
+        var btnClose = MakeWinButton("×", new Font("Segoe UI", 11, FontStyle.Regular), hoverBg: Color.FromArgb(196, 43, 28), hoverFore: Color.White);
         btnClose.Click += (s, e) => FindForm()?.Close();
 
         var btnMax = MakeWinButton("□", new Font("Segoe UI", 9, FontStyle.Regular));
