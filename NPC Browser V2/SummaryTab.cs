@@ -36,7 +36,6 @@ namespace NPC_Browser_V2
                 _thinking.Text = "✦  AI is thinking" + new string('.', _dots);
             };
 
-            // ── Outer wrapper with generous padding ───────────────────────
             var wrapper = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -44,7 +43,6 @@ namespace NPC_Browser_V2
                 BackColor = Color.Transparent
             };
 
-            // ── Top row: header left, source pill right ───────────────────
             var topRow = new Panel
             {
                 Dock = DockStyle.Top,
@@ -90,7 +88,6 @@ namespace NPC_Browser_V2
                     g.DrawPath(pen, path);
             };
 
-            // Size and position pill after text is measured
             _sourcePill.Width = _sourcePillText.PreferredWidth + 20;
             topRow.Controls.Add(_header);
             topRow.Controls.Add(_sourcePill);
@@ -98,7 +95,6 @@ namespace NPC_Browser_V2
             topRow.Resize += (s, e) =>
                 _sourcePill.Location = new Point(topRow.Width - _sourcePill.Width, 7);
 
-            // ── Divider ───────────────────────────────────────────────────
             var divider = new Panel
             {
                 Dock = DockStyle.Top,
@@ -106,7 +102,6 @@ namespace NPC_Browser_V2
                 BackColor = Color.FromArgb(50, 50, 57)
             };
 
-            // ── Thinking label ────────────────────────────────────────────
             _thinking = new Label
             {
                 Text = "✦  AI is thinking",
@@ -118,7 +113,6 @@ namespace NPC_Browser_V2
                 BackColor = Color.Transparent
             };
 
-            // ── Rich content area ─────────────────────────────────────────
             _content = new RichTextBox
             {
                 Dock = DockStyle.Fill,
@@ -163,7 +157,6 @@ namespace NPC_Browser_V2
                     continue;
                 }
 
-                // Render bullet lines
                 if (trimmed.StartsWith("- ") || trimmed.StartsWith("• "))
                 {
                     trimmed = trimmed.TrimStart('-', '•').Trim();
@@ -176,7 +169,7 @@ namespace NPC_Browser_V2
                     _content.SelectionColor = Color.FromArgb(200, 200, 210);
                     _content.AppendText(trimmed + "\n");
                 }
-                // Render bold segments (**text**)
+
                 else if (trimmed.Contains("**"))
                 {
                     var parts = trimmed.Split(new[] { "**" }, StringSplitOptions.None);
@@ -194,6 +187,7 @@ namespace NPC_Browser_V2
                     }
                     _content.AppendText("\n");
                 }
+
                 else
                 {
                     _content.SelectionFont = new Font("Segoe UI", 10);

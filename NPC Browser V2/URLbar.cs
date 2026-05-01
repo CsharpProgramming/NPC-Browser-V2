@@ -14,9 +14,9 @@ namespace NPC_Browser_V2
         private readonly Label _btnForward;
         private readonly Label _btnRefresh;
         private readonly Label _btnSummarize;
-        public event EventHandler SummarizeClicked;
         private bool _isFocused;
         private string _placeholder = "Search or enter address";
+        private bool _aiMode = false;
 
         public Color BarBackColor = Color.FromArgb(32, 32, 32);
         public Color BarFocusColor = Color.FromArgb(32, 32, 32);
@@ -26,11 +26,15 @@ namespace NPC_Browser_V2
         public Color PlaceholderColor = Color.FromArgb(110, 110, 115);
         public Color BtnColor = Color.FromArgb(160, 160, 160);
         public Color BtnDisabledColor = Color.FromArgb(60, 60, 63);
+        public Color AiBorderColor = Color.FromArgb(110, 110, 215);
+        public Color AiGlowColor = Color.FromArgb(80, 110, 110, 215);
 
         public event EventHandler<string>? Navigate;
         public event EventHandler? GoBack;
         public event EventHandler? GoForward;
         public event EventHandler? RefreshTab;
+        public event EventHandler SummarizeClicked;
+        public event EventHandler<string> AiNavigate;
 
         private const int BtnW = 26;
         private const int BtnGap = 2;
@@ -86,12 +90,52 @@ namespace NPC_Browser_V2
             _input.GotFocus += (s, e) => { _isFocused = true; _input.SelectAll(); Repaint(); };
             _input.LostFocus += (s, e) => { _isFocused = false; Repaint(); };
             _input.MouseDown += (s, e) => { if (!_isFocused) { _isFocused = true; _input.SelectAll(); Repaint(); } };
-            _input.TextChanged += (s, e) => _shell.Invalidate();
-
-            _input.KeyDown += (s, e) =>
+            _input.TextChanged += (s, e) =>
             {
-                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; CommitNavigation(); }
-                else if (e.KeyCode == Keys.Escape) { _input.SelectAll(); Parent?.Focus(); }
+                bool wasAi = _aiMode;
+                _aiMode = IsNaturalLanguage(_input.Text);
+
+                if (_aiMode != wasAi)
+                    _shell.Invalidate();
+            };
+
+            _input.KeyDown += async (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+
+                    if (_aiMode && !string.IsNullOrWhiteSpace(_input.Text))
+                    {
+                        string raw = _input.Text.Trim();
+                        _input.Text = "✦  Thinking...";
+                        _input.Enabled = false;
+
+                        try
+                        {
+                            string url = await AiResolveUrl(raw);
+                            _input.Text = url;
+                            _input.Enabled = true;
+                            _aiMode = false;
+                            _shell.Invalidate();
+                            Navigate?.Invoke(this, url);
+                        }
+                        catch
+                        {
+                            _input.Text = raw;
+                            _input.Enabled = true;
+                        }
+                    }
+                    else
+                    {
+                        CommitNavigation();
+                    }
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    _input.SelectAll();
+                    Parent?.Focus();
+                }
             };
 
             _shell.Click += (s, e) => _input.Focus();
@@ -131,7 +175,7 @@ namespace NPC_Browser_V2
             _input.SetBounds(inputX, padV, Width - inputX - PillPad, _input.PreferredHeight);
         }
 
-        private void OnShellPaint(object? sender, PaintEventArgs e)
+        private void OnShellPaint(object sender, PaintEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -140,7 +184,12 @@ namespace NPC_Browser_V2
             rect.Inflate(-1, -1);
 
             Color bg = _isFocused ? BarFocusColor : BarBackColor;
-            Color border = _isFocused ? BarFocusBorder : BarBorderColor;
+            Color border = _aiMode ? AiBorderColor
+                         : _isFocused ? BarFocusBorder
+                         : BarBorderColor;
+
+            _input.BackColor = bg;
+            _input.ForeColor = _aiMode ? Color.FromArgb(180, 180, 255) : TextColor;
 
             using (var path = RoundedRect(rect, rect.Height / 2))
             {
@@ -149,13 +198,17 @@ namespace NPC_Browser_V2
                     g.FillPath(brush, path);
                 g.ResetClip();
 
-                using (var pen = new Pen(border, 1f))
-                    g.DrawPath(pen, path);
+                using (var pen = new Pen(border, 1.5f)) g.DrawPath(pen, path);
             }
 
-            int sepX = b2X() + BtnW + 8;
-            using (var pen = new Pen(BarBorderColor, 1f))
-                g.DrawLine(pen, sepX, 7, sepX, rect.Height - 7);
+            if (_aiMode)
+            {
+                int sepX = b2X() + BtnW + 8;
+                using (var brush = new SolidBrush(AiBorderColor)) g.DrawString("✦", new Font("Segoe UI", 9), brush, new PointF(sepX + 2, (Height - 14) / 2f));
+            }
+
+            int separatorX = b2X() + BtnW + 8;
+            using (var pen = new Pen(BarBorderColor, 1f)) g.DrawLine(pen, separatorX, 7, separatorX, rect.Height - 7);
 
             if (!_isFocused && string.IsNullOrEmpty(_input.Text))
             {
@@ -211,6 +264,26 @@ namespace NPC_Browser_V2
             path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
             path.CloseFigure();
             return path;
+        }
+
+        private static bool IsNaturalLanguage(string input)
+        {
+            string t = input.Trim();
+            if (string.IsNullOrEmpty(t)) return false; //Empty
+            if (t.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return false; //URL
+            if (t.Contains("/")) return false; //Probably URL
+            if (t.Contains(".") && !t.Contains(" ")) return false; //Probably URL
+
+            if (t.Contains("?")) return true; //Question means ask AI
+            if (t.Contains("!")) return true; //Probably question/command for AI
+
+            return t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 3; //Over 3 words long ask AI, probably not a URL
+        }
+
+        private async Task<string> AiResolveUrl(string input) //PLACEHOLDER - replace with AI API call
+        {
+            await Task.Delay(800);
+            return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(input);
         }
     }
 }
