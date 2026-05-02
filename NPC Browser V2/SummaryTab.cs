@@ -20,15 +20,15 @@ namespace NPC_Browser_V2
         private readonly Button _generateBtn;
         private int _dots;
 
-        private Color BackPage = Color.FromArgb(24, 24, 26);
-        private Color AccentPurple = Color.FromArgb(110, 110, 215);
-        private Color TextPrimary = Color.FromArgb(215, 215, 220);
-        private Color TextSecondary = Color.FromArgb(115, 115, 128);
-        private Color PillBack = Color.FromArgb(24, 24, 26);
-        private Color PillBorder = Color.FromArgb(65, 65, 75);
-        private Color BtnColor = Color.FromArgb(110, 110, 215);
-        private Color BtnHover = Color.FromArgb(130, 130, 235);
-        private Color BtnDown = Color.FromArgb(90, 90, 190);
+        private Color BackPage = Theme.AppBackground;
+        private Color AccentPurple = Theme.AccentPrimary;
+        private Color TextPrimary = Theme.TextPrimary;
+        private Color TextSecondary = Theme.TextSecondary;
+        private Color PillBack = Theme.AppBackground;
+        private Color PillBorder = Theme.BorderStrong;
+        private Color BtnColor = Theme.AccentPrimary;
+        private Color BtnHover = Theme.AccentHover;
+        private Color BtnDown = Theme.AccentPressed;
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<Task<string>> OnSummarize { get; set; }

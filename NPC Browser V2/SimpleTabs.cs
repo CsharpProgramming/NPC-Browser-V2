@@ -16,13 +16,13 @@ public class SimpleTabs : Panel
     private TabItem? activeTab;
     private Label? _newTabBtn;
 
-    public Color TabBackColor = Color.FromArgb(45, 45, 48);
-    public Color TabHoverColor = Color.FromArgb(62, 62, 66);
-    public Color TabActiveColor = Color.FromArgb(70, 70, 75);
-    public Color TabActiveBorder = Color.FromArgb(100, 100, 110);
-    public Color TabBarColor = Color.FromArgb(32, 32, 32);
-    public Color TabTextColor = Color.White;
-    public Color TabBorderColor = Color.FromArgb(60, 60, 65);
+    public Color TabBackColor = Theme.TabBack;
+    public Color TabHoverColor = Theme.TabHover;
+    public Color TabActiveColor = Theme.TabActive;
+    public Color TabActiveBorder = Theme.BorderActive;
+    public Color TabBarColor = Theme.TabBar;
+    public Color TabTextColor = Theme.TextWhite;
+    public Color TabBorderColor = Theme.BorderDefault;
     public int TabHeight = 36;
 
     public event EventHandler<TabItem>? TabAdded;

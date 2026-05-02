@@ -18,16 +18,16 @@ namespace NPC_Browser_V2
         private string _placeholder = "Search or enter address";
         private bool _aiMode = false;
 
-        public Color BarBackColor = Color.FromArgb(32, 32, 32);
-        public Color BarFocusColor = Color.FromArgb(32, 32, 32);
-        public Color BarFocusBorder = Color.FromArgb(65, 65, 70);
-        public Color BarBorderColor = Color.FromArgb(65, 65, 70);
-        public Color TextColor = Color.FromArgb(220, 220, 220);
-        public Color PlaceholderColor = Color.FromArgb(110, 110, 115);
-        public Color BtnColor = Color.FromArgb(160, 160, 160);
-        public Color BtnDisabledColor = Color.FromArgb(60, 60, 63);
-        public Color AiBorderColor = Color.FromArgb(110, 110, 215);
-        public Color AiGlowColor = Color.FromArgb(80, 110, 110, 215);
+        public Color BarBackColor = Theme.TabBar;
+        public Color BarFocusColor = Theme.TabBar;
+        public Color BarBorderColor = Theme.BorderStrong;
+        public Color BarFocusBorder = Theme.BorderStrong;
+        public Color TextColor = Theme.TextPrimary;
+        public Color PlaceholderColor = Theme.TextPlaceholder;
+        public Color BtnColor = Theme.ControlDefault;
+        public Color BtnDisabledColor = Theme.ControlDisabled;
+        public Color AiBorderColor = Theme.AccentPrimary;
+        public Color AiGlowColor = Theme.AccentSubtle;
 
         public event EventHandler<string>? Navigate;
         public event EventHandler? GoBack;

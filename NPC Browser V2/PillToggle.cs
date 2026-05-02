@@ -14,11 +14,11 @@ namespace NPC_Browser_V2
         public string SelectedText => _options[_selected];
         public event EventHandler SelectionChanged;
 
-        private Color TrackColor = Color.FromArgb(38, 38, 42);
-        private Color ThumbColor = Color.FromArgb(65, 65, 75);
-        private Color TextActive = Color.FromArgb(220, 220, 225);
-        private Color TextInactive = Color.FromArgb(100, 100, 112);
-        private Color BorderColor = Color.FromArgb(58, 58, 68);
+        private Color TrackColor = Theme.SurfaceRaised;
+        private Color ThumbColor = Theme.BorderStrong;
+        private Color TextActive = Theme.TextPrimary;
+        private Color TextInactive = Theme.TextMuted;
+        private Color BorderColor = Theme.BorderSubtle;
 
         public PillToggle(params string[] options)
         {
