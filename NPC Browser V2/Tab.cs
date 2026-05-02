@@ -78,37 +78,39 @@ namespace NPC_Browser_V2
         public async void Summarize(SimpleTabs tabSystem)
         {
             string sourceTitle = TabTitle;
-
             var summaryTab = new SummaryTab(sourceTitle);
-            tabSystem.AddTab($"Summary: {sourceTitle}", summaryTab);
 
-            try
+            tabSystem.AddTab("✦ AI Overview", summaryTab);
+
+            summaryTab.OnSummarize = async () =>
             {
                 string content = await WebView.ExecuteScriptAsync("document.body.innerText");
-                string summary = await GetSummary(content);
-                summaryTab.ShowSummary(summary);
+                return await GetSummary(content);
+            };
 
-                // Update the tab title once done
-                var tabItem = tabSystem.Tabs.FirstOrDefault(t => t.Content == summaryTab);
-                if (tabItem != null)
-                {
-                    tabItem.Title = "✦ Summary";
-                    var lbl = tabItem.Button?.Controls.OfType<Label>()
-                                  .FirstOrDefault(l => l.Dock == DockStyle.Fill);
-                    if (lbl != null) lbl.Text = "✦ Summary";
-                }
-            }
-            catch (Exception ex)
+            summaryTab.OnExplain = async (mode) =>
             {
-                summaryTab.ShowError(ex.Message);
-            }
+                string content = await WebView.ExecuteScriptAsync("document.body.innerText");
+                return await GetExplanation(content, mode);
+            };
         }
 
-        // ── Placeholder — replace with your AI API call ───────────────────────────
-        private async Task<string> GetSummary(string pageContent)
+        private async Task<string> GetSummary(string pageContent) //PLACEHOLDER: Replace with AI API call
         {
             await Task.Delay(1500);
-            return $"This is a placeholder summary.\n\nThe page contained {pageContent.Length} characters of content.\n\nReplace the GetSummary method body with your AI API call.";
+            return $"This is a placeholder summary.\n\nThe page contained {pageContent.Length} characters.\n\nReplace with your AI API call.";
+        }
+
+        private async Task<string> GetExplanation(string pageContent, string mode) //PLACEHOLDER: Replace with AI API call
+        {
+            await Task.Delay(1500);
+
+            return mode switch
+            {
+                "Simple Words" => $"This is a placeholder simple explanation.\n\nThe page had {pageContent.Length} characters.\n\nReplace with your AI API call using a 'explain like I am 10' prompt.",
+                "Pirate" => $"Arrr! This be a placeholder pirate explanation!\n\nThe page had {pageContent.Length} characters, ye scallywag!\n\nReplace with yer AI API call using a pirate prompt, matey!",
+                _ => $"This is a placeholder main concept explanation.\n\nThe page had {pageContent.Length} characters.\n\nReplace with your AI API call."
+            };
         }
     }
 }
