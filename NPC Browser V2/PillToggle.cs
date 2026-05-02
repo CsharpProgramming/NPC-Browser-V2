@@ -28,10 +28,7 @@ namespace NPC_Browser_V2
             Cursor = Cursors.Hand;
             DoubleBuffered = true;
 
-            SetStyle(ControlStyles.UserPaint |
-                     ControlStyles.AllPaintingInWmPaint |
-                     ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
 
             MouseClick += (s, e) =>
             {
@@ -64,16 +61,12 @@ namespace NPC_Browser_V2
             int radius = rect.Height / 2;
             int slotW = rect.Width / _options.Length;
 
-            // Track background
             using (var path = RoundedPath(rect, radius))
             {
-                using (var brush = new SolidBrush(TrackColor))
-                    g.FillPath(brush, path);
-                using (var pen = new Pen(BorderColor, 1f))
-                    g.DrawPath(pen, path);
+                using (var brush = new SolidBrush(TrackColor)) g.FillPath(brush, path);
+                using (var pen = new Pen(BorderColor, 1f)) g.DrawPath(pen, path);
             }
 
-            // Active thumb
             int thumbPad = 3;
             var thumbRect = new Rectangle(
                 rect.X + _selected * slotW + thumbPad,
@@ -82,10 +75,8 @@ namespace NPC_Browser_V2
                 rect.Height - thumbPad * 2);
 
             using (var path = RoundedPath(thumbRect, thumbRect.Height / 2))
-            using (var brush = new SolidBrush(ThumbColor))
-                g.FillPath(brush, path);
+            using (var brush = new SolidBrush(ThumbColor)) g.FillPath(brush, path);
 
-            // Labels
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
                 for (int i = 0; i < _options.Length; i++)
@@ -94,8 +85,7 @@ namespace NPC_Browser_V2
                     bool active = i == _selected;
 
                     using (var brush = new SolidBrush(active ? TextActive : TextInactive))
-                    using (var font = new Font("Segoe UI Semibold", 8.5f, active ? FontStyle.Bold : FontStyle.Regular))
-                        g.DrawString(_options[i], font, brush, labelRect, sf);
+                    using (var font = new Font("Segoe UI Semibold", 8.5f, active ? FontStyle.Bold : FontStyle.Regular)) g.DrawString(_options[i], font, brush, labelRect, sf);
                 }
             }
         }

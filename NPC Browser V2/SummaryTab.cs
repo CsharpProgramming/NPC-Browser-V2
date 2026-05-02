@@ -35,8 +35,6 @@ namespace NPC_Browser_V2
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<string, Task<string>> OnExplain { get; set; }
 
-        public string ExplainMode => _explainToggle.SelectedText;
-
         public SummaryTab(string sourceTitle)
         {
             BackColor = BackPage;

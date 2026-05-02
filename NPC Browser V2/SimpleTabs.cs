@@ -210,9 +210,7 @@ public class SimpleTabs : Panel
             var rect = container.ClientRectangle;
             rect.Inflate(-1, -1);
 
-            Color bg = (tab == activeTab) ? TabActiveColor
-                     : isHovered ? TabHoverColor
-                     : TabBackColor;
+            Color bg = (tab == activeTab) ? TabActiveColor : isHovered ? TabHoverColor : TabBackColor;
 
             using (var path = RoundedTopRect(rect, 10))
             {
@@ -253,8 +251,7 @@ public class SimpleTabs : Panel
 
     private void RemoveNewTabButton()
     {
-        if (_newTabBtn != null && tabFlow.Controls.Contains(_newTabBtn))
-            tabFlow.Controls.Remove(_newTabBtn);
+        if (_newTabBtn != null && tabFlow.Controls.Contains(_newTabBtn)) { tabFlow.Controls.Remove(_newTabBtn); }
     }
 
     private void BuildWindowControls()
@@ -269,16 +266,14 @@ public class SimpleTabs : Panel
         {
             var form = FindForm();
             if (form == null) return;
-            form.WindowState = form.WindowState == FormWindowState.Maximized
-                ? FormWindowState.Normal
-                : FormWindowState.Maximized;
+            form.WindowState = form.WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
         };
 
         var btnMin = MakeWinButton("−", new Font("Segoe UI", 11, FontStyle.Regular));
         btnMin.Click += (s, e) =>
         {
             var form = FindForm();
-            if (form != null) form.WindowState = FormWindowState.Minimized;
+            if (form != null) { form.WindowState = FormWindowState.Minimized; }
         };
         
         winControls.Controls.Add(btnClose);
@@ -349,9 +344,7 @@ public class SimpleTabs : Panel
                 return;
             }
 
-            form.Location = new Point(
-                form.Location.X + e.X - dragStart.X,
-                form.Location.Y + e.Y - dragStart.Y);
+            form.Location = new Point(form.Location.X + e.X - dragStart.X, form.Location.Y + e.Y - dragStart.Y);
         };
 
         c.MouseUp += (s, e) => dragging = false;

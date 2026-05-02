@@ -13,8 +13,6 @@ namespace NPC_Browser_V2
         public string TabTitle { get; private set; } = "New Tab";
         public event EventHandler? TitleChanged;
 
-        public Microsoft.Web.WebView2.WinForms.WebView2 BrowserView => WebView;
-
         public UrlBar UrlBar { get; private set; }
 
         public Tab(string url)

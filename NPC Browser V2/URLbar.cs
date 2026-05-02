@@ -46,13 +46,6 @@ namespace NPC_Browser_V2
             set => _input.Text = value;
         }
 
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public string Placeholder
-        {
-            get => _placeholder;
-            set { _placeholder = value; _shell.Invalidate(); }
-        }
-
         public UrlBar()
         {
             Height = 32;
