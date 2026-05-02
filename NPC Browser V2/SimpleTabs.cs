@@ -100,11 +100,16 @@ public class SimpleTabs : Panel
         tabFlow.Controls.Remove(tab.Button);
         tabs.Remove(tab);
 
+        if (tab.Content is IDisposable disposable) { disposable.Dispose(); }
+
+        tab.Content?.Dispose();
+
         if (activeTab == tab)
         {
             activeTab = null;
             contentPanel.Controls.Clear();
-            if (tabs.Any()) { SwitchTab(tabs[Math.Min(idx, tabs.Count - 1)]); }
+            if (tabs.Any())
+                SwitchTab(tabs[Math.Min(idx, tabs.Count - 1)]);
         }
 
         TabClosed?.Invoke(this, tab);
