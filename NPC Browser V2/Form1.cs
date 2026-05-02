@@ -10,9 +10,12 @@ namespace NPC_Browser_V2
         public Form1()
         {
             InitializeComponent();
+            ApiKeyStore.Load();
             Controls.Add(tabs);
             tabs.AddTab("Home", new Tab("npc://home"));
         }
+
+        public void OpenSettings() => new ApiKeyForm().ShowDialog(this);
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {

@@ -14,6 +14,7 @@ namespace NPC_Browser_V2
         private readonly Label _btnForward;
         private readonly Label _btnRefresh;
         private readonly Label _btnSummarize;
+        private readonly Label _btnSettings;
         private bool _isFocused;
         private string _placeholder = "Search or enter address";
         private bool _aiMode = false;
@@ -34,6 +35,7 @@ namespace NPC_Browser_V2
         public event EventHandler? GoForward;
         public event EventHandler? RefreshTab;
         public event EventHandler SummarizeClicked;
+        public event EventHandler SettingsClicked;
 
         private const int BtnW = 26;
         private const int BtnGap = 2;
@@ -58,9 +60,13 @@ namespace NPC_Browser_V2
             _btnBack = MakeNavBtn("←");
             _btnForward = MakeNavBtn("→");
             _btnRefresh = MakeNavBtn("↻");
+            _btnSettings = MakeNavBtn("⚙");
+            _btnSettings.Click += (s, e) => SettingsClicked?.Invoke(this, EventArgs.Empty);
+            _shell.Controls.Add(_btnSettings);
             _btnSummarize = MakeNavBtn("✦");
             _btnSummarize.Click += (s, e) => SummarizeClicked?.Invoke(this, EventArgs.Empty);
             _shell.Controls.Add(_btnSummarize);
+
 
             _btnBack.Click += (s, e) => GoBack?.Invoke(this, EventArgs.Empty);
             _btnForward.Click += (s, e) => GoForward?.Invoke(this, EventArgs.Empty);
@@ -173,14 +179,18 @@ namespace NPC_Browser_V2
             int b0 = PillPad;
             int b1 = b0 + BtnW + BtnGap;
             int b2 = b1 + BtnW + BtnGap;
+            int b3 = b2 + BtnW + BtnGap;
             int inputX = b2 + BtnW + 14;
+            int inputX2 = b3 + BtnW + 14;
 
             _btnBack.SetBounds(b0, btnY, BtnW, BtnW);
             _btnForward.SetBounds(b1, btnY, BtnW, BtnW);
             _btnRefresh.SetBounds(b2, btnY, BtnW, BtnW);
+            _btnSettings.SetBounds(b3, btnY, BtnW, BtnW);
             _btnSummarize.SetBounds(Width - PillPad - BtnW, (Height - BtnW) / 2, BtnW, BtnW);
             _input.SetBounds(inputX, padV, Width - inputX - PillPad - BtnW - 6, _input.PreferredHeight);
             _input.SetBounds(inputX, padV, Width - inputX - PillPad, _input.PreferredHeight);
+            _input.SetBounds(inputX2, padV, Width - inputX2 - PillPad - BtnW - 6, _input.PreferredHeight);
         }
 
         private void OnShellPaint(object sender, PaintEventArgs e)
@@ -206,27 +216,39 @@ namespace NPC_Browser_V2
                     g.FillPath(brush, path);
                 g.ResetClip();
 
-                using (var pen = new Pen(border, 1.5f)) g.DrawPath(pen, path);
+                using (var pen = new Pen(border, 1.5f))
+                    g.DrawPath(pen, path);
             }
 
+            // Separator — now after b3 (4 buttons)
+            int sepX = b2X() + BtnW + 8;
+            using (var pen = new Pen(BarBorderColor, 1f))
+                g.DrawLine(pen, sepX, 7, sepX, rect.Height - 7);
+
+            // AI mode indicator
             if (_aiMode)
             {
-                int sepX = b2X() + BtnW + 8;
-                using (var brush = new SolidBrush(AiBorderColor)) g.DrawString("✦", new Font("Segoe UI", 9), brush, new PointF(sepX + 2, (Height - 14) / 2f));
+                using (var brush = new SolidBrush(AiBorderColor))
+                    g.DrawString("✦", new Font("Segoe UI", 9), brush,
+                        new PointF(sepX + 4, (Height - 14) / 2f));
             }
 
-            int separatorX = b2X() + BtnW + 8;
-            using (var pen = new Pen(BarBorderColor, 1f)) g.DrawLine(pen, separatorX, 7, separatorX, rect.Height - 7);
-
+            // Placeholder
             if (!_isFocused && string.IsNullOrEmpty(_input.Text))
             {
                 using (var brush = new SolidBrush(PlaceholderColor))
-                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
-                    g.DrawString(_placeholder, _input.Font, brush, new RectangleF(_input.Left, 0, _input.Width, Height), sf);
+                using (var sf = new StringFormat
+                {
+                    Alignment = StringAlignment.Center,
+                    LineAlignment = StringAlignment.Center,
+                    Trimming = StringTrimming.EllipsisCharacter
+                })
+                    g.DrawString(_placeholder, _input.Font, brush,
+                        new RectangleF(_input.Left, 0, _input.Width, Height), sf);
             }
         }
 
-        private int b2X() => PillPad + (BtnW + BtnGap) * 2;
+        private int b2X() => PillPad + (BtnW + BtnGap) * 3;
 
         private Label MakeNavBtn(string symbol) => new Label
         {
@@ -290,10 +312,52 @@ namespace NPC_Browser_V2
             return t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 3; //Over 3 words long ask AI, probably not a URL
         }
 
-        private async Task<string> AiResolveUrl(string input) //PLACEHOLDER - replace with AI API call
+        private static readonly HttpClient _urlHttp = new HttpClient();
+
+        private async Task<string> AiResolveUrl(string input)
         {
-            await Task.Delay(800);
-            return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(input);
+            string apiKey = ApiKeyStore.Key;
+            string endpoint = "https://api.groq.com/openai/v1/chat/completions";
+
+            var request = new
+            {
+                model = "llama-3.1-8b-instant",
+                messages = new[]
+                {
+                new
+                {
+                    role    = "user",
+                    content = $"""
+                        Given user input: "{input}"
+                        Return ONLY a URL, nothing else. No explanation, no punctuation, just the raw URL.
+                        - If it describes a website, return the direct URL
+                        - If it is a search query, return: https://duckduckgo.com/?q=encoded_query
+                        """
+                    }
+                }
+            };
+
+            var json = System.Text.Json.JsonSerializer.Serialize(request);
+            var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+            _urlHttp.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+
+            var response = await _urlHttp.PostAsync(endpoint, content);
+            var body = await response.Content.ReadAsStringAsync();
+
+            var doc = System.Text.Json.JsonDocument.Parse(body);
+            var url = doc.RootElement
+                         .GetProperty("choices")[0]
+                         .GetProperty("message")
+                         .GetProperty("content")
+                         .GetString()?.Trim() ?? "";
+
+            // Fallback if AI returns something weird
+            if (!url.StartsWith("http"))
+                return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(input);
+
+            return url;
         }
     }
 }

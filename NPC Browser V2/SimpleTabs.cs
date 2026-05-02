@@ -275,7 +275,7 @@ public class SimpleTabs : Panel
             var form = FindForm();
             if (form != null) { form.WindowState = FormWindowState.Minimized; }
         };
-        
+
         winControls.Controls.Add(btnClose);
         winControls.Controls.Add(btnMax);
         winControls.Controls.Add(btnMin);

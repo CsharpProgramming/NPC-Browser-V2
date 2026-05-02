@@ -40,6 +40,7 @@ namespace NPC_Browser_V2
             UrlBar.GoForward += (s, e) => { if (WebView.CanGoForward) WebView.GoForward(); };
             UrlBar.RefreshTab += (s, e) => WebView.Reload();
             UrlBar.SummarizeClicked += (s, e) => { var form = FindForm() as Form1; if (form != null) Summarize(form.Tabs); };
+            UrlBar.SettingsClicked += (s, e) => (FindForm() as Form1)?.OpenSettings();
 
             WebView.NavigationCompleted += (s, e) =>
             {
@@ -175,21 +176,80 @@ namespace NPC_Browser_V2
             };
         }
 
+        private string GroqApiKey = ApiKeyStore.Key;
+        private const string GroqModel = "llama-3.1-8b-instant";
+        private const string GroqEndpoint = "https://api.groq.com/openai/v1/chat/completions";
+
+        private static readonly HttpClient _http = new HttpClient();
+
+        private async Task<string> CallGroq(string prompt)
+        {
+            var request = new
+            {
+                model = GroqModel,
+                messages = new[]
+                {
+            new { role = "user", content = prompt }
+        }
+            };
+
+            var json = System.Text.Json.JsonSerializer.Serialize(request);
+            var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+            _http.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GroqApiKey);
+
+            var response = await _http.PostAsync(GroqEndpoint, content);
+            var body = await response.Content.ReadAsStringAsync();
+
+            var doc = System.Text.Json.JsonDocument.Parse(body);
+            return doc.RootElement
+                      .GetProperty("choices")[0]
+                      .GetProperty("message")
+                      .GetProperty("content")
+                      .GetString() ?? "No response.";
+        }
+
         private async Task<string> GetSummary(string pageContent)
         {
-            await Task.Delay(1500);
-            return $"This is a placeholder summary.\n\nThe page contained {pageContent.Length} characters.\n\nReplace with your AI API call.";
+            // Trim content to avoid hitting token limits
+            if (pageContent.Length > 8000)
+                pageContent = pageContent[..8000];
+
+            string prompt = $"""
+            Summarize the following webpage content concisely.
+            Use bullet points starting with "- " for key points.
+            Use **bold** for important terms.
+            Keep it under 200 words.
+        
+            Content:
+            {pageContent}
+            """;
+
+            return await CallGroq(prompt);
         }
 
         private async Task<string> GetExplanation(string pageContent, string mode)
         {
-            await Task.Delay(1500);
-            return mode switch
+            if (pageContent.Length > 8000)
+                pageContent = pageContent[..8000];
+
+            string instruction = mode switch
             {
-                "Simple Words" => $"This is a placeholder simple explanation.\n\nThe page had {pageContent.Length} characters.\n\nReplace with your AI API call using a 'explain like I am 10' prompt.",
-                "Pirate" => $"Arrr! This be a placeholder pirate explanation!\n\nThe page had {pageContent.Length} characters, ye scallywag!\n\nReplace with yer AI API call using a pirate prompt, matey!",
-                _ => $"This is a placeholder main concept explanation.\n\nThe page had {pageContent.Length} characters.\n\nReplace with your AI API call."
+                "Simple Words" => "Explain the main topic of this content like I am 10 years old. Use very simple language and short sentences.",
+                "Pirate" => "Explain the main topic of this content in the style of a pirate. Use pirate expressions and language. Have fun with it!",
+                _ => "Explain the main concept of this content clearly and concisely. Use bullet points starting with '- ' for key points. Use **bold** for important terms."
             };
+
+            string prompt = $"""
+            {instruction}
+            Keep it under 200 words.
+        
+            Content:
+            {pageContent}
+            """;
+
+            return await CallGroq(prompt);
         }
 
         private void InitZoomToast()
