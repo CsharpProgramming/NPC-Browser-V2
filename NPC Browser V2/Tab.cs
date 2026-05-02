@@ -216,38 +216,23 @@ namespace NPC_Browser_V2
             if (pageContent.Length > 8000)
                 pageContent = pageContent[..8000];
 
-            string prompt = $"""
-            Summarize the following webpage content concisely.
-            Use bullet points starting with "- " for key points.
-            Use **bold** for important terms.
-            Keep it under 200 words.
-        
-            Content:
-            {pageContent}
-            """;
+            string prompt = $"""Summarize the following webpage content concisely. Use bullet points starting with "- " for key points. Keep it under 200 words. Content: {pageContent}""";
 
             return await CallGroq(prompt);
         }
 
         private async Task<string> GetExplanation(string pageContent, string mode)
         {
-            if (pageContent.Length > 8000)
-                pageContent = pageContent[..8000];
+            if (pageContent.Length > 8000) pageContent = pageContent[..8000];
 
             string instruction = mode switch
             {
-                "Simple Words" => "Explain the main topic of this content like I am 10 years old. Use very simple language and short sentences.",
-                "Pirate" => "Explain the main topic of this content in the style of a pirate. Use pirate expressions and language. Have fun with it!",
-                _ => "Explain the main concept of this content clearly and concisely. Use bullet points starting with '- ' for key points. Use **bold** for important terms."
+                "Simple Words" => "like I'm 10 years old. Use very simple language and short sentences.",
+                "Pirate" => "in the style of a pirate. Use pirate expressions and language. Have fun!",
+                _ => "clearly and concisely. Use bullet points starting with '- ' for key points."
             };
 
-            string prompt = $"""
-            {instruction}
-            Keep it under 200 words.
-        
-            Content:
-            {pageContent}
-            """;
+            string prompt = $"""Explain the main topic of this content {instruction} Keep it under 300 words. Content: {pageContent} """;
 
             return await CallGroq(prompt);
         }

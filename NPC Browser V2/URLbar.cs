@@ -329,7 +329,7 @@ namespace NPC_Browser_V2
                     role    = "user",
                     content = $"""
                         Given user input: "{input}"
-                        Return ONLY a URL, nothing else. No explanation, no punctuation, just the raw URL.
+                        Return ONLY a URL, nothing else. No explanation, no punctuation, just the raw URL. Do not return more than one option. Never say x or y, always pick one.
                         - If it describes a website, return the direct URL
                         - If it is a search query, return: https://duckduckgo.com/?q=encoded_query
                         """
@@ -353,9 +353,7 @@ namespace NPC_Browser_V2
                          .GetProperty("content")
                          .GetString()?.Trim() ?? "";
 
-            // Fallback if AI returns something weird
-            if (!url.StartsWith("http"))
-                return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(input);
+            if (!url.StartsWith("http")) return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(input); // Fallback if AI returns something weird
 
             return url;
         }
