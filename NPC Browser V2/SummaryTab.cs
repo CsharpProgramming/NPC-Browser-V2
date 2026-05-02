@@ -338,5 +338,13 @@ namespace NPC_Browser_V2
             path.CloseFigure();
             return path;
         }
+
+        public void SetInitialMode(int mode)
+        {
+            _modeToggle.SetSelected(mode);
+            _explainToggleRow.Visible = mode == 1;
+            _explainToggle.Visible = mode == 1;
+            _generateBtn.PerformClick(); //Trigers generation immediately
+        }
     }
 }

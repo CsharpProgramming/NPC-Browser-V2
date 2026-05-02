@@ -39,17 +39,6 @@ namespace NPC_Browser_V2
             urlBar.RefreshTab += (s, e) => WebView.Reload();
             urlBar.SummarizeClicked += (s, e) => { var form = FindForm() as Form1; if (form != null) Summarize(form.Tabs); };
 
-            WebView.NavigationCompleted += (s, e) =>
-            {
-                urlBar.SetCanGoBack(WebView.CanGoBack);
-                urlBar.SetCanGoForward(WebView.CanGoForward);
-            };
-
-            WebView.CoreWebView2InitializationCompleted += (s, e) =>
-            {
-                if (e.IsSuccess) { WebView.CoreWebView2.DocumentTitleChanged += CoreWebView2_DocumentTitleChanged; }
-            };
-
             WebView.CoreWebView2InitializationCompleted += (s, e) =>
             {
                 if (!e.IsSuccess) return;
@@ -58,14 +47,78 @@ namespace NPC_Browser_V2
 
                 WebView.CoreWebView2.SourceChanged += (sender, args) =>
                 {
-                    string url = WebView.CoreWebView2.Source;
+                    string source = WebView.CoreWebView2.Source;
                     if (urlBar.InvokeRequired)
+                        urlBar.Invoke(() => urlBar.Text = source);
+                    else
+                        urlBar.Text = source;
+                };
+
+                WebView.CoreWebView2.ContextMenuRequested += async (sender, args) =>
+                {
+                    var deferral = args.GetDeferral();
+
+                    string selected = await WebView.ExecuteScriptAsync("window.getSelection().toString()");
+                    selected = selected.Trim('"');
+
+                    if (string.IsNullOrWhiteSpace(selected) || selected == "null") return;
+
+                    try
                     {
-                        urlBar.Invoke(() => urlBar.Text = url);
+                        var summarizeItem = WebView.CoreWebView2.Environment.CreateContextMenuItem(
+                            "✦  Summarize Selection", null,
+                            Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Command);
+
+                        var explainItem = WebView.CoreWebView2.Environment.CreateContextMenuItem(
+                            "✦  Explain Selection", null,
+                            Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Command);
+
+                        var separator = WebView.CoreWebView2.Environment.CreateContextMenuItem(
+                            string.Empty, null,
+                            Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Separator);
+
+                        summarizeItem.CustomItemSelected += (si, se) =>
+                            BeginInvoke(() => OpenSelectionTab(selected, openAsExplain: false));
+
+                        explainItem.CustomItemSelected += (si, se) =>
+                            BeginInvoke(() => OpenSelectionTab(selected, openAsExplain: true));
+
+                        args.MenuItems.Insert(0, explainItem);
+                        args.MenuItems.Insert(0, summarizeItem);
+                        args.MenuItems.Insert(2, separator);
                     }
-                    else { urlBar.Text = url; }
+                    finally
+                    {
+                        deferral.Complete();
+                    }
                 };
             };
+        }
+
+        private void OpenSelectionTab(string selectedText, bool openAsExplain)
+        {
+            var form = FindForm() as Form1;
+            if (form == null) return;
+
+            string preview = selectedText.Length > 24 ? selectedText[..24] + "…" : selectedText;
+
+            var summaryTab = new SummaryTab($"\"{preview}\"");
+
+            form.Tabs.AddTab("✦ AI Selection", summaryTab);
+
+            summaryTab.OnSummarize = async () =>
+            {
+                await Task.Delay(100);
+                return await GetSummary(selectedText);
+            };
+
+            summaryTab.OnExplain = async (mode) =>
+            {
+                await Task.Delay(100);
+                return await GetExplanation(selectedText, mode);
+            };
+
+            if (openAsExplain) { summaryTab.SetInitialMode(openAsExplain ? 1 : 0); } //Auto triger AI action based on chosen context menu action
         }
 
         private void CoreWebView2_DocumentTitleChanged(object? sender, object? e)
