@@ -39,6 +39,7 @@
             ClientSize = new Size(1383, 752);
             FormBorderStyle = FormBorderStyle.None;
             Icon = (Icon)resources.GetObject("$this.Icon");
+            MinimumSize = new Size(650, 500);
             Name = "Form1";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "NPC Web Browser PRO";
