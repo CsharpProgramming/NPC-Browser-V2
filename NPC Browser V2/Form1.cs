@@ -10,10 +10,13 @@ namespace NPC_Browser_V2
         public Form1()
         {
             InitializeComponent();
-
             Controls.Add(tabs);
-            var browserTab = new Tab("npc://home");
-            tabs.AddTab("Home", browserTab);
+            tabs.AddTab("Home", new Tab("npc://home"));
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            base.OnFormClosed(e);
         }
 
         public void NewTab(string url = "npc://home") => tabs.AddTab("New Tab", new Tab(url));

@@ -39,6 +39,8 @@ namespace NPC_Browser_V2
         private const int BtnGap = 2;
         private const int PillPad = 10;
 
+        public void SelectAll() => _input.SelectAll();
+
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public new string Text
         {
@@ -79,9 +81,23 @@ namespace NPC_Browser_V2
             _shell.Controls.Add(_input);
             Controls.Add(_shell);
 
-            _input.GotFocus += (s, e) => { _isFocused = true; _input.SelectAll(); Repaint(); };
             _input.LostFocus += (s, e) => { _isFocused = false; Repaint(); };
-            _input.MouseDown += (s, e) => { if (!_isFocused) { _isFocused = true; _input.SelectAll(); Repaint(); } };
+            _input.GotFocus += (s, e) =>
+            {
+                _isFocused = true;
+                BeginInvoke(() => _input.SelectAll());
+                _shell.Invalidate();
+            };
+
+            _input.MouseDown += (s, e) =>
+            {
+                if (!_isFocused)
+                {
+                    _isFocused = true;
+                    BeginInvoke(() => _input.SelectAll());
+                    _shell.Invalidate();
+                }
+            };
             _input.TextChanged += (s, e) =>
             {
                 bool wasAi = _aiMode;
