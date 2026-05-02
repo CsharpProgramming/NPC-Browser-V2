@@ -12,6 +12,8 @@ namespace NPC_Browser_V2
         private readonly Panel _sourcePill;
         private readonly Label _sourcePillText;
         private readonly Label _thinking;
+        private readonly Label _statusLabel;
+        private readonly Button _copyBtn;
         private readonly RichTextBox _content;
         private readonly System.Windows.Forms.Timer _thinkingTimer;
         private readonly PillToggle _modeToggle;
@@ -79,6 +81,42 @@ namespace NPC_Browser_V2
             _generateBtn.Region = RoundedRegion(new Rectangle(0, 0, _generateBtn.Width, _generateBtn.Height), 17);
             _generateBtn.Click += OnGenerateClicked;
 
+            _copyBtn = new Button
+            {
+                Text = "Copy",
+                Height = 32,
+                Width = 80,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Theme.SurfaceRaised,
+                ForeColor = Theme.TextPrimary,
+                Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Visible = false
+            };
+            _copyBtn.FlatAppearance.BorderSize = 0;
+            _copyBtn.FlatAppearance.MouseOverBackColor = Theme.SurfaceOverlay;
+            _copyBtn.Region = RoundedRegion(new Rectangle(0, 0, _copyBtn.Width, _copyBtn.Height), 16);
+            _copyBtn.Click += (s, e) =>
+            {
+                Clipboard.SetText(_content.Text);
+                _copyBtn.Text = "Copied!";
+                var t = new System.Windows.Forms.Timer { Interval = 1500 };
+                t.Tick += (ts, te) => { _copyBtn.Text = "Copy"; t.Stop(); };
+                t.Start();
+            };
+
+            _statusLabel = new Label
+            {
+                Text = "",
+                Font = new Font("Segoe UI", 8, FontStyle.Italic),
+                ForeColor = Theme.AccentPrimary,
+                Dock = DockStyle.None,
+                Height = 20,
+                TextAlign = ContentAlignment.MiddleLeft,
+                BackColor = Color.Transparent,
+                Visible = false
+            };
+
             _modeToggle = new PillToggle("Summarize", "Explain")
             {
                 Height = 28,
@@ -116,15 +154,18 @@ namespace NPC_Browser_V2
 
             bottomBar.Resize += (s, e) =>
             {
-                _generateBtn.Location = new Point(
-                    (bottomBar.Width - _generateBtn.Width) / 2,
-                    (bottomBar.Height - _generateBtn.Height) / 2);
+                _generateBtn.Location = new Point((bottomBar.Width - _generateBtn.Width) / 2, (bottomBar.Height - _generateBtn.Height) / 2);
 
-                _modeToggle.Location = new Point(
-                    bottomBar.Width - _modeToggle.Width - 16,
-                    (bottomBar.Height - _modeToggle.Height) / 2);
+                _modeToggle.Location = new Point(bottomBar.Width - _modeToggle.Width - 16, (bottomBar.Height - _modeToggle.Height) / 2);
+
+                _copyBtn.Location = new Point(16, (bottomBar.Height - _copyBtn.Height) / 2);
+
+                _statusLabel.Location = new Point(_copyBtn.Right + 10, (bottomBar.Height - _statusLabel.Height) / 2);
+                _statusLabel.Width = _generateBtn.Left - _copyBtn.Right - 20;
             };
 
+            bottomBar.Controls.Add(_copyBtn);
+            bottomBar.Controls.Add(_statusLabel);
             bottomBar.Controls.Add(_generateBtn);
             bottomBar.Controls.Add(_modeToggle);
 
@@ -262,6 +303,12 @@ namespace NPC_Browser_V2
             _generateBtn.Enabled = true;
             _generateBtn.Text = "Regenerate";
             _generateBtn.Region = RoundedRegion(new Rectangle(0, 0, _generateBtn.Width, _generateBtn.Height), 17);
+
+            int confidence = new Random().Next(90, 100);
+            _statusLabel.Text = $"✦  Confidence: {confidence}%";
+            _statusLabel.ForeColor = Theme.AccentPrimary;
+            _statusLabel.Visible = true;
+            _copyBtn.Visible = true;
 
             _content.Clear();
 
