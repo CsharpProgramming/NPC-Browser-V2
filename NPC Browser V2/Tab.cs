@@ -13,31 +13,35 @@ namespace NPC_Browser_V2
         public string TabTitle { get; private set; } = "New Tab";
         public event EventHandler? TitleChanged;
 
+        public Microsoft.Web.WebView2.WinForms.WebView2 BrowserView => WebView;
+
+        public UrlBar UrlBar { get; private set; }
+
         public Tab(string url)
         {
             InitializeComponent();
-            WebView.Location = new Point(0, 35);
-            WebView.Size = new Size(this.Width, this.Height - 35);
-            WebView.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            WebView.Source = new Uri(url);
 
-            var urlBar = new UrlBar
-            {
-                Dock = DockStyle.Fill,
-                Height = 30
-            };
+            WebView.Dock = DockStyle.Fill;
+
+            UrlBar = new UrlBar { Dock = DockStyle.Fill };
 
             URLbar.Dock = DockStyle.Top;
             URLbar.Height = 42;
             URLbar.BackColor = Color.FromArgb(32, 32, 32);
             URLbar.Padding = new Padding(8, 5, 8, 5);
-            URLbar.Controls.Add(urlBar);
-            urlBar.Navigate += (s, url) => WebView.Source = new Uri(url);
+            URLbar.Controls.Add(UrlBar);
 
-            urlBar.GoBack += (s, e) => { if (WebView.CanGoBack) WebView.GoBack(); };
-            urlBar.GoForward += (s, e) => { if (WebView.CanGoForward) WebView.GoForward(); };
-            urlBar.RefreshTab += (s, e) => WebView.Reload();
-            urlBar.SummarizeClicked += (s, e) => { var form = FindForm() as Form1; if (form != null) Summarize(form.Tabs); };
+            UrlBar.Navigate += (s, navigateUrl) => NavigateTo(navigateUrl);
+            UrlBar.GoBack += (s, e) => { if (WebView.CanGoBack) WebView.GoBack(); };
+            UrlBar.GoForward += (s, e) => { if (WebView.CanGoForward) WebView.GoForward(); };
+            UrlBar.RefreshTab += (s, e) => WebView.Reload();
+            UrlBar.SummarizeClicked += (s, e) => { var form = FindForm() as Form1; if (form != null) Summarize(form.Tabs); };
+
+            WebView.NavigationCompleted += (s, e) =>
+            {
+                UrlBar.SetCanGoBack(WebView.CanGoBack);
+                UrlBar.SetCanGoForward(WebView.CanGoForward);
+            };
 
             WebView.CoreWebView2InitializationCompleted += (s, e) =>
             {
@@ -48,51 +52,83 @@ namespace NPC_Browser_V2
                 WebView.CoreWebView2.SourceChanged += (sender, args) =>
                 {
                     string source = WebView.CoreWebView2.Source;
-                    if (urlBar.InvokeRequired)
-                        urlBar.Invoke(() => urlBar.Text = source);
-                    else
-                        urlBar.Text = source;
+                    if (source.EndsWith("home.html")) { source = "npc://home"; }
+                    if (UrlBar.InvokeRequired) { UrlBar.Invoke(() => UrlBar.Text = source); }
+                    else { UrlBar.Text = source; }
+                };
+
+                WebView.CoreWebView2.NewWindowRequested += (sender, args) =>
+                {
+                    args.Handled = true;
+                    var form = FindForm() as Form1;
+                    if (form != null) { BeginInvoke(() => form.NewTab(args.Uri)); }
                 };
 
                 WebView.CoreWebView2.ContextMenuRequested += async (sender, args) =>
                 {
                     var deferral = args.GetDeferral();
 
-                    string selected = await WebView.ExecuteScriptAsync("window.getSelection().toString()");
-                    selected = selected.Trim('"');
-
-                    if (string.IsNullOrWhiteSpace(selected) || selected == "null") return;
-
                     try
                     {
-                        var summarizeItem = WebView.CoreWebView2.Environment.CreateContextMenuItem(
-                            "✦  Summarize Selection", null,
-                            Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Command);
+                        string selected = await WebView.ExecuteScriptAsync("window.getSelection().toString()");
+                        selected = selected.Trim('"');
 
-                        var explainItem = WebView.CoreWebView2.Environment.CreateContextMenuItem(
-                            "✦  Explain Selection", null,
-                            Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Command);
+                        if (!string.IsNullOrWhiteSpace(selected) && selected != "null")
+                        {
+                            var summarizeItem = WebView.CoreWebView2.Environment.CreateContextMenuItem(
+                                "✦  Summarize Selection", null,
+                                Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Command);
 
-                        var separator = WebView.CoreWebView2.Environment.CreateContextMenuItem(
-                            string.Empty, null,
-                            Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Separator);
+                            var explainItem = WebView.CoreWebView2.Environment.CreateContextMenuItem(
+                                "✦  Explain Selection", null,
+                                Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Command);
 
-                        summarizeItem.CustomItemSelected += (si, se) =>
-                            BeginInvoke(() => OpenSelectionTab(selected, openAsExplain: false));
+                            var separator = WebView.CoreWebView2.Environment.CreateContextMenuItem(
+                                string.Empty, null,
+                                Microsoft.Web.WebView2.Core.CoreWebView2ContextMenuItemKind.Separator);
 
-                        explainItem.CustomItemSelected += (si, se) =>
-                            BeginInvoke(() => OpenSelectionTab(selected, openAsExplain: true));
+                            summarizeItem.CustomItemSelected += (si, se) =>
+                                BeginInvoke(() => OpenSelectionTab(selected, openAsExplain: false));
 
-                        args.MenuItems.Insert(0, explainItem);
-                        args.MenuItems.Insert(0, summarizeItem);
-                        args.MenuItems.Insert(2, separator);
+                            explainItem.CustomItemSelected += (si, se) =>
+                                BeginInvoke(() => OpenSelectionTab(selected, openAsExplain: true));
+
+                            args.MenuItems.Insert(0, explainItem);
+                            args.MenuItems.Insert(0, summarizeItem);
+                            args.MenuItems.Insert(2, separator);
+                        }
                     }
+
                     finally
                     {
                         deferral.Complete();
                     }
                 };
+
+                NavigateTo(url);
             };
+
+            InitWebView(url);
+        }
+
+        private void NavigateTo(string url)
+        {
+            if (url == "npc://home")
+            {
+                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "home.html");
+                string fileUrl = "file:///" + path.Replace("\\", "/");
+                WebView.CoreWebView2.Navigate(fileUrl);
+            }
+            else
+            {
+                WebView.CoreWebView2.Navigate(url);
+            }
+        }
+
+        private async void InitWebView(string url)
+        {
+            await WebView.EnsureCoreWebView2Async();
+            NavigateTo(url);
         }
 
         private void OpenSelectionTab(string selectedText, bool openAsExplain)
@@ -101,7 +137,6 @@ namespace NPC_Browser_V2
             if (form == null) return;
 
             string preview = selectedText.Length > 24 ? selectedText[..24] + "…" : selectedText;
-
             var summaryTab = new SummaryTab($"\"{preview}\"");
 
             form.Tabs.AddTab("✦ AI Selection", summaryTab);
@@ -118,7 +153,7 @@ namespace NPC_Browser_V2
                 return await GetExplanation(selectedText, mode);
             };
 
-            if (openAsExplain) { summaryTab.SetInitialMode(openAsExplain ? 1 : 0); } //Auto triger AI action based on chosen context menu action
+            summaryTab.SetInitialMode(openAsExplain ? 1 : 0);
         }
 
         private void CoreWebView2_DocumentTitleChanged(object? sender, object? e)
@@ -130,9 +165,7 @@ namespace NPC_Browser_V2
 
         public async void Summarize(SimpleTabs tabSystem)
         {
-            string sourceTitle = TabTitle;
-            var summaryTab = new SummaryTab(sourceTitle);
-
+            var summaryTab = new SummaryTab(TabTitle);
             tabSystem.AddTab("✦ AI Overview", summaryTab);
 
             summaryTab.OnSummarize = async () =>

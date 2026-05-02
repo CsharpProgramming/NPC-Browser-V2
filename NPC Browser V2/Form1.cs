@@ -6,14 +6,17 @@ namespace NPC_Browser_V2
     {
         SimpleTabs tabs = new SimpleTabs();
         public SimpleTabs Tabs => tabs;
+
         public Form1()
         {
             InitializeComponent();
 
             Controls.Add(tabs);
-            var browserTab = new Tab("https://www.youtube.com/@csharpprogramming");
-            tabs.AddTab("Loading...", browserTab);
+            var browserTab = new Tab("npc://home");
+            tabs.AddTab("Home", browserTab);
         }
+
+        public void NewTab(string url = "npc://home") => tabs.AddTab("New Tab", new Tab(url));
 
         protected override CreateParams CreateParams
         {

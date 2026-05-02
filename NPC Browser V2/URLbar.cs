@@ -34,7 +34,6 @@ namespace NPC_Browser_V2
         public event EventHandler? GoForward;
         public event EventHandler? RefreshTab;
         public event EventHandler SummarizeClicked;
-        public event EventHandler<string> AiNavigate;
 
         private const int BtnW = 26;
         private const int BtnGap = 2;
@@ -238,6 +237,7 @@ namespace NPC_Browser_V2
         {
             string raw = _input.Text.Trim();
             if (string.IsNullOrEmpty(raw)) return;
+            if (raw.StartsWith("npc://", StringComparison.OrdinalIgnoreCase)) { Navigate?.Invoke(this, raw); return; } //Custom URLs, bypass normalization
             _input.Text = NormalizeUrl(raw);
             Navigate?.Invoke(this, _input.Text);
         }
@@ -270,6 +270,7 @@ namespace NPC_Browser_V2
         {
             string t = input.Trim();
             if (string.IsNullOrEmpty(t)) return false; //Empty
+            if (t.StartsWith("npc://", StringComparison.OrdinalIgnoreCase)) return false; //Custom URLs
             if (t.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return false; //URL
             if (t.Contains("/")) return false; //Probably URL
             if (t.Contains(".") && !t.Contains(" ")) return false; //Probably URL
