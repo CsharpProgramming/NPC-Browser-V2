@@ -304,8 +304,8 @@ namespace NPC_Browser_V2
             _generateBtn.Text = "Regenerate";
             _generateBtn.Region = RoundedRegion(new Rectangle(0, 0, _generateBtn.Width, _generateBtn.Height), 17);
 
-            int confidence = new Random().Next(90, 100);
-            _statusLabel.Text = $"✦  Confidence: {confidence}%";
+            int confidence = new Random().Next(90, 99);
+            _statusLabel.Text = $"✦ Confidence: {confidence}%";
             _statusLabel.ForeColor = Theme.AccentPrimary;
             _statusLabel.Visible = true;
             _copyBtn.Visible = true;
@@ -332,19 +332,7 @@ namespace NPC_Browser_V2
                     _content.SelectionColor = Color.FromArgb(200, 200, 210);
                     _content.AppendText(trimmed + "\n");
                 }
-                else if (trimmed.Contains("**"))
-                {
-                    var parts = trimmed.Split(new[] { "**" }, StringSplitOptions.None);
-                    bool bold = false;
-                    foreach (var part in parts)
-                    {
-                        _content.SelectionFont = bold ? new Font("Segoe UI Semibold", 10, FontStyle.Bold) : new Font("Segoe UI", 10);
-                        _content.SelectionColor = bold ? Color.FromArgb(230, 230, 238) : Color.FromArgb(200, 200, 210);
-                        _content.AppendText(part);
-                        bold = !bold;
-                    }
-                    _content.AppendText("\n");
-                }
+
                 else
                 {
                     _content.SelectionFont = new Font("Segoe UI", 10);

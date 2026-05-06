@@ -38,7 +38,6 @@ namespace NPC_Browser_V2
                 UseSystemPasswordChar = true
             };
 
-            // Wrap input in a panel to fake a nice border
             var inputBox = new Panel
             {
                 Location = new Point(24, 50),

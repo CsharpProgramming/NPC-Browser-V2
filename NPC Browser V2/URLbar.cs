@@ -329,9 +329,9 @@ namespace NPC_Browser_V2
                     role    = "user",
                     content = $"""
                         Given user input: "{input}"
-                        Return ONLY a URL, nothing else. No explanation, no punctuation, just the raw URL. Do not return more than one option. Never say x or y, always pick one.
+                        Return ONLY a URL, nothing else. No explanation, no punctuation, just the raw URL. Do not return more than one option. Always pick one option, only pick one URL, never add alternative options to your response.
                         - If it describes a website, return the direct URL
-                        - If it is a search query, return: https://duckduckgo.com/?q=encoded_query
+                        - If it describes a search query or question perform a web search: https://duckduckgo.com/?q= + user input
                         """
                     }
                 }

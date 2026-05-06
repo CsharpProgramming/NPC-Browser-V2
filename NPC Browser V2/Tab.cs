@@ -14,9 +14,9 @@ namespace NPC_Browser_V2
         public event EventHandler? TitleChanged;
 
         private Label _zoomToast;
-        private System.Windows.Forms.Timer _zoomToastTimer;
+        private System.Windows.Forms.Timer? _zoomToastTimer;
         private DateTime _lastShortcut = DateTime.MinValue;
-        private Form _parentForm;
+        private Form? _parentForm;
 
         public UrlBar UrlBar { get; private set; }
         public Microsoft.Web.WebView2.WinForms.WebView2 BrowserView => WebView;
@@ -212,11 +212,9 @@ namespace NPC_Browser_V2
 
         private async Task<string> GetSummary(string pageContent)
         {
-            // Trim content to avoid hitting token limits
-            if (pageContent.Length > 8000)
-                pageContent = pageContent[..8000];
+            if (pageContent.Length > 8000) { pageContent = pageContent[..8000]; } //Trim content to avoid hitting token limits
 
-            string prompt = $"""Summarize the following webpage content concisely. Use bullet points starting with "- " for key points. Keep it under 200 words. Content: {pageContent}""";
+            string prompt = $"""Summarize the following webpage content concisely. Use bullet points starting with "- " for key points. Keep it under 200 words. Do not use bold formatting. Content: {pageContent}""";
 
             return await CallGroq(prompt);
         }
@@ -232,7 +230,7 @@ namespace NPC_Browser_V2
                 _ => "clearly and concisely. Use bullet points starting with '- ' for key points."
             };
 
-            string prompt = $"""Explain the main topic of this content {instruction} Keep it under 300 words. Content: {pageContent} """;
+            string prompt = $"""Explain the main topic of this content {instruction} Keep it under 300 words. Do not use bold formatting. Content: {pageContent} """;
 
             return await CallGroq(prompt);
         }
@@ -280,7 +278,5 @@ namespace NPC_Browser_V2
             path.CloseFigure();
             return new Region(path);
         }
-
-
     }
 }
