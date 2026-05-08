@@ -16,7 +16,6 @@ namespace NPC_Browser_V2
         private Label _zoomToast;
         private System.Windows.Forms.Timer? _zoomToastTimer;
         private DateTime _lastShortcut = DateTime.MinValue;
-        private Form? _parentForm;
 
         public UrlBar UrlBar { get; private set; }
         public Microsoft.Web.WebView2.WinForms.WebView2 BrowserView => WebView;
@@ -144,7 +143,7 @@ namespace NPC_Browser_V2
             if (form == null) return;
 
             string preview = selectedText.Length > 24 ? selectedText[..24] + "…" : selectedText;
-            var summaryTab = new SummaryTab($"\"{preview}\"");
+            var summaryTab = new AiTab($"\"{preview}\"");
             form.Tabs.AddTab("✦ AI Selection", summaryTab);
 
             summaryTab.OnSummarize = async () => { await Task.Delay(100); return await GetSummary(selectedText); };
@@ -161,7 +160,7 @@ namespace NPC_Browser_V2
 
         public async void Summarize(SimpleTabs tabSystem)
         {
-            var summaryTab = new SummaryTab(TabTitle);
+            var summaryTab = new AiTab(TabTitle);
             tabSystem.AddTab("✦ AI Overview", summaryTab);
 
             summaryTab.OnSummarize = async () =>

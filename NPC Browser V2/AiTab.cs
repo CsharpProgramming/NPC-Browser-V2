@@ -6,7 +6,7 @@ using System.ComponentModel;
 
 namespace NPC_Browser_V2
 {
-    public class SummaryTab : UserControl
+    public class AiTab : UserControl
     {
         private readonly Label _header;
         private readonly Panel _sourcePill;
@@ -37,32 +37,11 @@ namespace NPC_Browser_V2
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<string, Task<string>> OnExplain { get; set; }
 
-        public SummaryTab(string sourceTitle)
+        public AiTab(string sourceTitle)
         {
             BackColor = BackPage;
             Dock = DockStyle.Fill;
             AutoScroll = false;
-
-            _thinkingTimer = new System.Windows.Forms.Timer { Interval = 500 };
-            _thinkingTimer.Tick += (s, e) =>
-            {
-                _dots = (_dots + 1) % 4;
-                _thinking.Text = "✦  AI is thinking" + new string('.', _dots);
-            };
-
-            var bottomBar = new Panel
-            {
-                Dock = DockStyle.Bottom,
-                Height = 60,
-                BackColor = Color.FromArgb(28, 28, 32),
-                Padding = new Padding(24, 0, 24, 0)
-            };
-
-            bottomBar.Paint += (s, e) =>
-            {
-                using (var pen = new Pen(Color.FromArgb(50, 50, 57), 1f))
-                    e.Graphics.DrawLine(pen, 0, 0, bottomBar.Width, 0);
-            };
 
             _generateBtn = new Button
             {
@@ -75,52 +54,104 @@ namespace NPC_Browser_V2
                 Font = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
-            _generateBtn.FlatAppearance.BorderSize = 0;
-            _generateBtn.FlatAppearance.MouseOverBackColor = BtnHover;
-            _generateBtn.FlatAppearance.MouseDownBackColor = BtnDown;
-            _generateBtn.Region = RoundedRegion(new Rectangle(0, 0, _generateBtn.Width, _generateBtn.Height), 17);
-            _generateBtn.Click += OnGenerateClicked;
+
+            _content = new RichTextBox
+            {
+                Dock = DockStyle.Fill,
+                BackColor = BackPage,
+                ForeColor = TextPrimary,
+                Font = new Font("Segoe UI", 10),
+                BorderStyle = BorderStyle.None,
+                ReadOnly = true,
+                ScrollBars = RichTextBoxScrollBars.Vertical,
+                Visible = false,
+                DetectUrls = false,
+                WordWrap = true,
+                Padding = new Padding(0, 12, 0, 0)
+            };
+
+            _thinking = new Label
+            {
+                Text = "✦  AI is thinking",
+                Font = new Font("Segoe UI", 11, FontStyle.Italic),
+                ForeColor = AccentPurple,
+                Dock = DockStyle.Top,
+                Height = 44,
+                TextAlign = ContentAlignment.MiddleLeft,
+                BackColor = Color.Transparent,
+                Visible = false
+            };
 
             _copyBtn = new Button
             {
-                Text = "Copy",
+                Text = "⎘  Copy",
                 Height = 32,
-                Width = 80,
+                Width = 90,
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Theme.SurfaceRaised,
-                ForeColor = Theme.TextPrimary,
-                Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold),
+                ForeColor = Theme.TextSecondary,
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
                 Cursor = Cursors.Hand,
                 Visible = false
             };
             _copyBtn.FlatAppearance.BorderSize = 0;
             _copyBtn.FlatAppearance.MouseOverBackColor = Theme.SurfaceOverlay;
+            _copyBtn.FlatAppearance.MouseDownBackColor = Theme.BorderSubtle;
             _copyBtn.Region = RoundedRegion(new Rectangle(0, 0, _copyBtn.Width, _copyBtn.Height), 16);
             _copyBtn.Click += (s, e) =>
             {
                 Clipboard.SetText(_content.Text);
-                _copyBtn.Text = "Copied!";
+                _copyBtn.Text = "Copied";
+                _copyBtn.ForeColor = Color.FromArgb(100, 200, 130);
                 var t = new System.Windows.Forms.Timer { Interval = 1500 };
-                t.Tick += (ts, te) => { _copyBtn.Text = "Copy"; t.Stop(); };
+                t.Tick += (ts, te) =>
+                {
+                    _copyBtn.Text = "⎘  Copy";
+                    _copyBtn.ForeColor = Theme.TextSecondary;
+                    t.Stop();
+                };
                 t.Start();
             };
 
             _statusLabel = new Label
             {
                 Text = "",
-                Font = new Font("Segoe UI", 8, FontStyle.Italic),
-                ForeColor = Theme.AccentPrimary,
-                Dock = DockStyle.None,
+                Font = new Font("Segoe UI", 8, FontStyle.Regular),
+                ForeColor = Theme.TextSecondary,
                 Height = 20,
                 TextAlign = ContentAlignment.MiddleLeft,
                 BackColor = Color.Transparent,
                 Visible = false
             };
 
-            _modeToggle = new PillToggle("Summarize", "Explain")
+            _generateBtn = new Button
             {
-                Height = 28,
-                Width = 170
+                Text = "✦  Generate",
+                Height = 34,
+                Width = 130,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Theme.AccentPrimary,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Semibold", 9f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            _generateBtn.FlatAppearance.BorderSize = 0;
+            _generateBtn.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
+            _generateBtn.FlatAppearance.MouseDownBackColor = Theme.AccentPressed;
+            _generateBtn.Region = RoundedRegion(new Rectangle(0, 0, _generateBtn.Width, _generateBtn.Height), 17);
+            _generateBtn.Click += OnGenerateClicked;
+
+            var bottomBar = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 80,
+                BackColor = Color.FromArgb(28, 28, 32)
+            };
+
+            bottomBar.Paint += (s, e) =>
+            {
+                using (var pen = new Pen(Theme.BorderSubtle, 1f))
+                    e.Graphics.DrawLine(pen, 0, 0, bottomBar.Width, 0);
             };
 
             _explainToggle = new PillToggle("Main Concept", "Simple Words", "Pirate")
@@ -143,6 +174,12 @@ namespace NPC_Browser_V2
                     _explainToggleRow.Width - _explainToggle.Width - 16,
                     (_explainToggleRow.Height - _explainToggle.Height) / 2);
 
+            _modeToggle = new PillToggle("Summarize", "Explain")
+            {
+                Height = 28,
+                Width = 180
+            };
+
             _modeToggle.SelectionChanged += (s, e) =>
             {
                 bool isExplain = _modeToggle.Selected == 1;
@@ -154,11 +191,15 @@ namespace NPC_Browser_V2
 
             bottomBar.Resize += (s, e) =>
             {
-                _generateBtn.Location = new Point((bottomBar.Width - _generateBtn.Width) / 2, (bottomBar.Height - _generateBtn.Height) / 2);
+                _generateBtn.Location = new Point(
+                    (bottomBar.Width - _generateBtn.Width) / 2,
+                    (bottomBar.Height - _generateBtn.Height) / 2);
 
-                _modeToggle.Location = new Point(bottomBar.Width - _modeToggle.Width - 16, (bottomBar.Height - _modeToggle.Height) / 2);
+                _modeToggle.Location = new Point(
+                    bottomBar.Width - _modeToggle.Width - 20,
+                    (bottomBar.Height - _modeToggle.Height) / 2);
 
-                _copyBtn.Location = new Point(16, (bottomBar.Height - _copyBtn.Height) / 2);
+                _copyBtn.Location = new Point(20, (bottomBar.Height - _copyBtn.Height) / 2);
 
                 _statusLabel.Location = new Point(_copyBtn.Right + 10, (bottomBar.Height - _statusLabel.Height) / 2);
                 _statusLabel.Width = _generateBtn.Left - _copyBtn.Right - 20;
@@ -185,7 +226,7 @@ namespace NPC_Browser_V2
 
             _header = new Label
             {
-                Text = "✦  AI Overview",
+                Text = "✦ AI Overview",
                 Font = new Font("Segoe UI Semibold", 14, FontStyle.Bold),
                 ForeColor = TextPrimary,
                 AutoSize = true,
@@ -228,32 +269,13 @@ namespace NPC_Browser_V2
                 BackColor = Color.FromArgb(50, 50, 57)
             };
 
-            _thinking = new Label
+            _thinkingTimer = new System.Windows.Forms.Timer { Interval = 500 };
+            _thinkingTimer.Tick += (s, e) =>
             {
-                Text = "✦  AI is thinking",
-                Font = new Font("Segoe UI", 11, FontStyle.Italic),
-                ForeColor = AccentPurple,
-                Dock = DockStyle.Top,
-                Height = 44,
-                TextAlign = ContentAlignment.MiddleLeft,
-                BackColor = Color.Transparent,
-                Visible = false
+                _dots = (_dots + 1) % 4;
+                _thinking.Text = "✦ AI is thinking" + new string('.', _dots);
             };
 
-            _content = new RichTextBox
-            {
-                Dock = DockStyle.Fill,
-                BackColor = BackPage,
-                ForeColor = TextPrimary,
-                Font = new Font("Segoe UI", 10),
-                BorderStyle = BorderStyle.None,
-                ReadOnly = true,
-                ScrollBars = RichTextBoxScrollBars.Vertical,
-                Visible = false,
-                DetectUrls = false,
-                WordWrap = true,
-                Padding = new Padding(0, 12, 0, 0)
-            };
 
             contentWrapper.Controls.Add(_content);
             contentWrapper.Controls.Add(_thinking);
@@ -267,7 +289,7 @@ namespace NPC_Browser_V2
             Controls.Add(bottomBar);
         }
 
-        private async void OnGenerateClicked(object sender, EventArgs e)
+        private async void OnGenerateClicked(object? sender, EventArgs e)
         {
             _content.Visible = false;
             _thinking.Visible = true;
@@ -305,7 +327,7 @@ namespace NPC_Browser_V2
             _generateBtn.Region = RoundedRegion(new Rectangle(0, 0, _generateBtn.Width, _generateBtn.Height), 17);
 
             int confidence = new Random().Next(90, 99);
-            _statusLabel.Text = $"✦ Confidence: {confidence}%";
+            _statusLabel.Text = $"✦ {confidence}% confidence";
             _statusLabel.ForeColor = Theme.AccentPrimary;
             _statusLabel.Visible = true;
             _copyBtn.Visible = true;
