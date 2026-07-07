@@ -176,7 +176,7 @@ namespace NPC_Browser_V2
         }
 
         private string GroqApiKey = ApiKeyStore.Key;
-        private const string GroqModel = "llama-3.1-8b-instant";
+        private const string GroqModel = "openai/gpt-oss-20b";
         private const string GroqEndpoint = "https://api.groq.com/openai/v1/chat/completions";
 
         private static readonly HttpClient _http = new HttpClient();
